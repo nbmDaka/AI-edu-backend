@@ -13,6 +13,7 @@ from common.permissions import IsPlatformAdmin, is_admin
 from .models import MediaFile
 from .uploads import ATTACHMENT_TYPES
 from .usage import draft_media_ids, practice_source_is_used
+from .video import VIDEO_TYPES
 
 class MediaUploadSerializer(serializers.Serializer):
     file = serializers.ImageField()
@@ -75,7 +76,7 @@ class AttachmentUploadView(GenericAPIView):
 class MediaView(GenericAPIView):
     serializer_class = MediaUploadSerializer
     def authorized_media(self, request, pk):
-        media = MediaFile.objects.filter(pk=pk).first()
+        media = MediaFile.objects.filter(pk=pk).exclude(content_type__in=VIDEO_TYPES.values()).first()
         if not media:
             raise NotFound()
         from apps.lessons.models import LessonBlock, LessonAttachment

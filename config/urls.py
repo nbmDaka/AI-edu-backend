@@ -10,6 +10,7 @@ from apps.education import certificates
 from apps.lessons import views as lessons
 from apps.assessments import views as assessments
 from apps.mediafiles import views as mediafiles
+from apps.mediafiles import video_views
 from apps.tutor.views import TutorChatView, TutorSpeechView, TutorTranscribeView
 from apps.tutor.avatar import TutorAvatarConfigView, TutorAvatarModelView
 from apps.activities import views as activities
@@ -89,6 +90,10 @@ urlpatterns = [
     path('api/v1/attempts/', assessments.AllAttemptsView.as_view()),
     path('api/v1/media/', mediafiles.MediaUploadView.as_view()),
     path('api/v1/media/files/', mediafiles.AttachmentUploadView.as_view()),
+    path('api/v1/media/videos/uploads/', video_views.StartVideoUploadView.as_view()),
+    path('api/v1/media/videos/uploads/<int:pk>/<int:part>/', video_views.VideoPartView.as_view()),
+    path('api/v1/media/videos/uploads/<int:pk>/', video_views.FinishVideoUploadView.as_view()),
+    path('api/v1/media/videos/<int:pk>/', video_views.LectureVideoView.as_view()),
     path('api/v1/media/<int:pk>/', mediafiles.MediaView.as_view()),
     path('api/v1/media/<int:pk>/download/', mediafiles.MediaDownloadView.as_view()),
     path('api/v1/virtual-labs/', include('apps.virtual_labs.urls')),

@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from apps.mediafiles.video import VIDEO_TYPES, video_url
 from .models import LessonBlock
 
 
@@ -15,13 +16,18 @@ class BlockSerializer(serializers.ModelSerializer):
         fields = ['id', 'type', 'position', 'content', 'media', 'media_url', 'config']
         read_only_fields = ['id', 'media_url']
     def get_media_url(self, obj) -> str | None:
+        if obj.type == LessonBlock.Type.VIDEO and obj.media_id:
+            return video_url(obj.media_id)
         return f'/api/v1/media/{obj.media_id}/' if obj.media_id else None
     def validate(self, data):
         kind = data.get('type')
         if kind == 'TEXT' and (not data.get('content', '').strip() or data.get('media')):
             raise serializers.ValidationError('TEXT требует текст без изображения')
-        if kind == 'IMAGE' and not data.get('media'):
+        media = data.get('media')
+        if kind == 'IMAGE' and (not media or media.content_type in VIDEO_TYPES.values()):
             raise serializers.ValidationError('IMAGE требует изображение')
+        if kind == 'VIDEO' and (not media or not media.file or media.content_type not in VIDEO_TYPES.values()):
+            raise serializers.ValidationError('VIDEO требует загруженный видеофайл')
         if len(data.get('content', '')) > 50000:
             raise serializers.ValidationError('Текст слишком длинный')
         return data

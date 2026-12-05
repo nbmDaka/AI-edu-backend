@@ -6,6 +6,7 @@ from common.permissions import is_admin, IsPlatformAdmin
 from apps.education.access import can_access_lesson
 from apps.education.models import Lesson
 from apps.mediafiles.models import MediaFile
+from apps.mediafiles.video import VIDEO_TYPES, video_url
 from .models import LessonBlock, LessonAttachment
 from .serializers import AttachmentSerializer, BlockSerializer, LessonDraftSerializer
 
@@ -34,7 +35,7 @@ class LessonDraftView(GenericAPIView):
             }
         else:
             data = {**data, 'attachments': attachment_list(data.get('attachments', [])), 'blocks': [
-                {**block, 'media_url': f"/api/v1/media/{block['media']}/" if block.get('media') else None}
+                {**block, 'media_url': draft_block_media_url(block)}
                 for block in data.get('blocks', [])
             ]}
         return Response({**data, 'revision': lesson.draft_revision})
@@ -62,7 +63,7 @@ class LessonDraftView(GenericAPIView):
         attachment_ids = [item.get('media') if isinstance(item, dict) else item for item in attachment_ids]
         if any(type(pk) is not int for pk in attachment_ids) or len(set(attachment_ids)) != len(attachment_ids):
             raise ValidationError({'attachments': 'Некорректный список файлов'})
-        if MediaFile.objects.filter(pk__in=attachment_ids).count() != len(attachment_ids):
+        if attachment_media(attachment_ids).count() != len(attachment_ids):
             raise ValidationError({'attachments': 'Один из файлов не найден'})
         normalized_blocks = [
             {**block, 'media': block['media'].pk if block.get('media') else None}
@@ -101,7 +102,7 @@ class LessonDraftView(GenericAPIView):
                 LessonBlock(lesson=lesson, **block) for block in serializer.validated_data
             ])
             attachment_ids = data.get('attachments', [])
-            if MediaFile.objects.filter(pk__in=attachment_ids).count() != len(attachment_ids):
+            if attachment_media(attachment_ids).count() != len(attachment_ids):
                 raise ValidationError({'attachments': 'Один из файлов не найден'})
             lesson.attachments.all().delete()
             LessonAttachment.objects.bulk_create([
@@ -122,6 +123,17 @@ class LessonDraftView(GenericAPIView):
 def attachment_data(media):
     return {'media': media.pk, 'name': media.original_name, 'size': media.size,
             'url': f'/api/v1/media/{media.pk}/download/'}
+
+
+def draft_block_media_url(block):
+    media_id = block.get('media')
+    if not media_id:
+        return None
+    return video_url(media_id) if block.get('type') == LessonBlock.Type.VIDEO else f'/api/v1/media/{media_id}/'
+
+
+def attachment_media(ids):
+    return MediaFile.objects.filter(pk__in=ids).exclude(content_type__in=VIDEO_TYPES.values())
 
 
 def attachment_list(ids):
