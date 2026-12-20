@@ -1,7 +1,12 @@
 services:
   db:
+    restart: unless-stopped
     ports:
       - "${POSTGRES_BIND_ADDRESS:-0.0.0.0}:${POSTGRES_PUBLISHED_PORT:-5432}:5432"
+  redis:
+    restart: unless-stopped
+  minio:
+    restart: unless-stopped
   ai-tutor:
     image: ${AI_TUTOR_IMAGE:-ai-edu-ai-tutor}:${IMAGE_TAG:-latest}
     env_file: .env.ai-tutor
