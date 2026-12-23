@@ -95,8 +95,10 @@ class LectureVideoTests(TestCase):
                 self.assertEqual(response['Content-Type'], 'video/mp4')
                 self.assertEqual(response['Content-Range'], f'bytes {start}-{end}/{len(self.mp4)}')
                 self.assertEqual(response['Content-Length'], str(len(data)))
+                # The test client closes a streaming response once it is fully consumed. An explicit
+                # response.close() would re-send request_finished with close_old_connections connected
+                # and, on PostgreSQL, close the connection inside TestCase's atomic block.
                 self.assertEqual(b''.join(response.streaming_content), data)
-                response.close()
                 self.assertTrue(raw.closed)
                 self.s3.get_object.assert_called_with(**self.location, Range=f'bytes={start}-{end}')
 
